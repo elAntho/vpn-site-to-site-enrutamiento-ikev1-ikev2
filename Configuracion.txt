@@ -1,0 +1,162 @@
+================== VPN 2: Site-to-Site Basado en Enrutamiento IKEv2 ==================
+
+********** R1 *************
+
+crypto ikev2 proposal PROP_VTI
+encryption aes-cbc-128
+integrity sha1
+group 2
+exit
+
+crypto ikev2 policy POL_VTI
+proposal PROP_VTI
+exit
+
+crypto ikev2 keyring KEYRING_VTI
+peer PEER_R2
+address 25.35.2.2
+pre-shared-key CLAVE_VTI
+exit
+
+crypto ikev2 profile PERFIL_VTI
+match identity remote address 25.35.2.2
+identity local address 25.35.1.2
+authentication remote pre-share
+authentication local pre-share
+keyring local KEYRING_VTI
+exit
+
+crypto ipsec transform-set TS_VTI esp-aes esp-sha-hmac
+mode tunnel
+exit
+
+crypto ipsec profile IPSEC_PERFIL_VTI
+set transform-set TS_VTI
+set ikev2-profile PERFIL_VTI
+exit
+
+interface Tunnel10
+ip address 10.10.10.1 255.255.255.252
+tunnel source ethernet 0/0
+tunnel destination 25.35.2.2
+tunnel mode ipsec ipv4
+tunnel protection ipsec profile IPSEC_PERFIL_VTI
+exit
+
+ip route 192.133.20.0 255.255.255.0 Tunnel10
+
+************** R2 ************
+
+crypto ikev2 proposal PROP_VTI
+encryption aes-cbc-128
+integrity sha1
+group 2
+exit
+
+crypto ikev2 policy POL_VTI
+proposal PROP_VTI
+exit
+
+crypto ikev2 keyring KEYRING_VTI
+peer PEER_R1
+address 25.35.1.2
+pre-shared-key CLAVE_VTI
+exit
+
+crypto ikev2 profile PERFIL_VTI
+match identity remote address 25.35.1.2
+identity local address 25.35.2.2
+authentication remote pre-share
+authentication local pre-share
+keyring local KEYRING_VTI
+exit
+
+crypto ipsec transform-set TS_VTI esp-aes esp-sha-hmac
+mode tunnel
+exit
+
+crypto ipsec profile IPSEC_PERFIL_VTI
+set transform-set TS_VTI
+set ikev2-profile PERFIL_VTI
+exit
+
+interface Tunnel10
+ip address 10.10.10.2 255.255.255.252
+tunnel source ethernet 0/0
+tunnel destination 25.35.1.2
+tunnel mode ipsec ipv4
+tunnel protection ipsec profile IPSEC_PERFIL_VTI
+exit
+
+ip route 192.133.10.0 255.255.255.0 Tunnel10
+
+================== VPN 2: Site-to-Site Basado en Enrutamiento IKEv1 ==================
+
+********* R1 *********
+
+config terminal
+
+! 1. Fase 1 IKEv1 (ISAKMP)
+crypto isakmp policy 20
+encryption aes
+hash sha
+authentication pre-share
+group 2
+exit
+
+crypto isakmp key CLAVE_VTI_IKEv1 address 25.35.2.2
+
+! 2. Fase 2 IPSec y Perfil para VTI
+crypto ipsec transform-set TS_VTI_IKEv1 esp-aes esp-sha-hmac
+mode tunnel
+exit
+
+crypto ipsec profile PERFIL_VTI_IKEv1
+set transform-set TS_VTI_IKEv1
+exit
+
+! 3. Interfaz Túnel VTI y Ruta
+interface Tunnel11
+ip address 10.11.11.1 255.255.255.252
+tunnel source ethernet 0/0
+tunnel destination 25.35.2.2
+tunnel mode ipsec ipv4
+tunnel protection ipsec profile PERFIL_VTI_IKEv1
+exit
+
+ip route 192.133.20.0 255.255.255.0 Tunnel11
+end
+write memory
+
+********* R2 *********
+
+config terminal
+
+crypto isakmp policy 20
+encryption aes
+hash sha
+authentication pre-share
+group 2
+exit
+
+crypto isakmp key CLAVE_VTI_IKEv1 address 25.35.1.2
+
+crypto ipsec transform-set TS_VTI_IKEv1 esp-aes esp-sha-hmac
+mode tunnel
+exit
+
+crypto ipsec profile PERFIL_VTI_IKEv1
+set transform-set TS_VTI_IKEv1
+exit
+
+interface Tunnel11
+ip address 10.11.11.2 255.255.255.252
+tunnel source ethernet 0/0
+tunnel destination 25.35.1.2
+tunnel mode ipsec ipv4
+tunnel protection ipsec profile PERFIL_VTI_IKEv1
+exit
+
+ip route 192.133.10.0 255.255.255.0 Tunnel11
+end
+write memory
